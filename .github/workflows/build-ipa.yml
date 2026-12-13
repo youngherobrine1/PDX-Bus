@@ -16,7 +16,7 @@ jobs:
         env:
           TRIMET_APP_ID: ${{ secrets.TRIMET_APP_ID }}
         run: |
-          CHARS=$(printf "%s" "$TRIMET_APP_ID" | sed "s/./'&',/g; s/,$//")
+          CHARS=$(printf "%s" "$TRIMET_APP_ID" | sed "s/./&,/g; s/,$//")
           cat <<EOF > src/PDXBusCore/src/TriMetAppId.h
           #ifndef TriMetAppId_h
           #define TriMetAppId_h
