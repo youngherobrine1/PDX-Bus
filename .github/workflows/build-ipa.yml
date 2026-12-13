@@ -12,7 +12,7 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Configure TriMetAppId.h
+      - name: Configure TriMetAppId.h and remove PGO profile flag
         env:
           TRIMET_APP_ID: ${{ secrets.TRIMET_APP_ID }}
         run: |
@@ -23,6 +23,7 @@ jobs:
           #define TRIMET_APP_ID ENCODED_APPID($CHARS)
           #endif
           EOF
+          sed -i '' 's/-fprofile-use[^" ]*//g; s/CLANG_INSTRUMENT_FOR_OPTIMIZATION_USE = YES;/CLANG_INSTRUMENT_FOR_OPTIMIZATION_USE = NO;/g' "src/PDX Bus.xcodeproj/project.pbxproj"
 
       - name: Build unsigned iOS app
         run: |
@@ -34,9 +35,6 @@ jobs:
             -derivedDataPath build \
             -enableAddressSanitizer NO \
             -enableUndefinedBehaviorSanitizer NO \
-            CLANG_INSTRUMENT_FOR_OPTIMIZATION_USE=NO \
-            OTHER_CFLAGS="" \
-            OTHER_CPLUSPLUSFLAGS="" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             AD_HOC_CODE_SIGNING_ALLOWED=YES \
