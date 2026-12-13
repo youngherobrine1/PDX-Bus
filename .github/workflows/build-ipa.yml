@@ -52,8 +52,9 @@ jobs:
           APP_PATH=$(find build/Build/Products -name "*.app" -maxdepth 2 | grep -i "iphoneos" | head -n 1)
           echo "Packaging: $APP_PATH"
           cp -R "$APP_PATH" Payload/
-          rm -rf "Payload/PDX Bus.app/PlugIns" "Payload/PDX Bus.app/Watch"
-          codesign --force --deep --sign - "Payload/PDX Bus.app"
+          COPIED_APP=$(find Payload -name "*.app" -maxdepth 1 | head -n 1)
+          rm -rf "$COPIED_APP/PlugIns" "$COPIED_APP/Watch"
+          codesign --force --deep --sign - "$COPIED_APP"
           zip -r PDXBus.ipa Payload
 
       - name: Upload PDXBus.ipa artifact
