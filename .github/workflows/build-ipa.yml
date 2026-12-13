@@ -12,7 +12,7 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Configure TriMetAppId.h and dummy profdata
+      - name: Configure TriMetAppId.h, profdata, and strip App Groups
         env:
           TRIMET_APP_ID: ${{ secrets.TRIMET_APP_ID }}
         run: |
@@ -26,6 +26,9 @@ jobs:
           mkdir -p src/OptimizationProfiles
           touch /tmp/empty.proftext
           xcrun llvm-profdata merge -o "src/OptimizationProfiles/PDX Bus.profdata" /tmp/empty.proftext
+          find src -name "*.entitlements" | while read f; do
+            /usr/libexec/PlistBuddy -c "Delete :com.apple.security.application-groups" "$f" 2>/dev/null || true
+          done
 
       - name: Build unsigned iOS app
         run: |
@@ -43,12 +46,14 @@ jobs:
             AD_HOC_CODE_SIGNING_ALLOWED=YES \
             build
 
-      - name: Package unsigned IPA
+      - name: Strip extensions, ad-hoc sign, and package IPA
         run: |
           mkdir -p Payload
           APP_PATH=$(find build/Build/Products -name "*.app" -maxdepth 2 | grep -i "iphoneos" | head -n 1)
           echo "Packaging: $APP_PATH"
           cp -R "$APP_PATH" Payload/
+          rm -rf "Payload/PDX Bus.app/PlugIns" "Payload/PDX Bus.app/Watch"
+          codesign --force --deep --sign - "Payload/PDX Bus.app"
           zip -r PDXBus.ipa Payload
 
       - name: Upload PDXBus.ipa artifact
