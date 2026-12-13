@@ -12,13 +12,17 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Configure AppID
+      - name: Configure TriMetAppId.h
         env:
           TRIMET_APP_ID: ${{ secrets.TRIMET_APP_ID }}
         run: |
-          if [ -f src/PDXBusCore/src/TriMetTypes.h ] && ! grep -q "TRIMET_APP_ID" src/PDXBusCore/src/TriMetTypes.h; then
-            printf '\n#ifndef TRIMET_APP_ID\n#define TRIMET_APP_ID @"%s"\n#endif\n' "$TRIMET_APP_ID" >> src/PDXBusCore/src/TriMetTypes.h
-          fi
+          CHARS=$(printf "%s" "$TRIMET_APP_ID" | sed "s/./'&',/g; s/,$//")
+          cat <<EOF > src/PDXBusCore/src/TriMetAppId.h
+          #ifndef TriMetAppId_h
+          #define TriMetAppId_h
+          #define TRIMET_APP_ID ENCODED_APPID($CHARS)
+          #endif
+          EOF
 
       - name: Build unsigned iOS app
         run: |
