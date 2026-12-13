@@ -12,26 +12,22 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Inspect Xcode schemes and configure AppID
+      - name: Inspect Xcode project and configure AppID
         env:
           TRIMET_APP_ID: ${{ secrets.TRIMET_APP_ID }}
         run: |
-          xcodebuild -list -project PDXBus.xcodeproj
-          find src -name "TriMetTypes.h" -o -name "TriMetAppId*.h" | while read f; do
-            echo "Found header: $f"
-          done
-          # Inject TRIMET_APP_ID into TriMetTypes.h if not already defined
-          if ! grep -q "TRIMET_APP_ID" src/PDXBusCore/src/TriMetTypes.h; then
+          PROJ="src/PDX Bus.xcodeproj"
+          xcodebuild -list -project "$PROJ"
+          if [ -f src/PDXBusCore/src/TriMetTypes.h ] && ! grep -q "TRIMET_APP_ID" src/PDXBusCore/src/TriMetTypes.h; then
             printf '\n#ifndef TRIMET_APP_ID\n#define TRIMET_APP_ID @"%s"\n#endif\n' "$TRIMET_APP_ID" >> src/PDXBusCore/src/TriMetTypes.h
           fi
 
       - name: Build unsigned iOS app
         run: |
-          SCHEME=$(xcodebuild -list -project PDXBus.xcodeproj | awk '/Schemes:/{flag=1;next} flag && NF{print $1; exit}')
-          echo "Building scheme: $SCHEME"
+          PROJ="src/PDX Bus.xcodeproj"
           xcodebuild \
-            -project PDXBus.xcodeproj \
-            -scheme "$SCHEME" \
+            -project "$PROJ" \
+            -scheme "PDX Bus" \
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath build \
