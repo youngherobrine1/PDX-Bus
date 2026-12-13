@@ -12,7 +12,7 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Configure TriMetAppId.h and remove PGO profile flag
+      - name: Configure TriMetAppId.h
         env:
           TRIMET_APP_ID: ${{ secrets.TRIMET_APP_ID }}
         run: |
@@ -23,18 +23,19 @@ jobs:
           #define TRIMET_APP_ID ENCODED_APPID($CHARS)
           #endif
           EOF
-          sed -i '' 's/-fprofile-use[^" ]*//g; s/CLANG_INSTRUMENT_FOR_OPTIMIZATION_USE = YES;/CLANG_INSTRUMENT_FOR_OPTIMIZATION_USE = NO;/g' "src/PDX Bus.xcodeproj/project.pbxproj"
 
       - name: Build unsigned iOS app
         run: |
           xcodebuild \
             -project "src/PDX Bus.xcodeproj" \
-            -scheme "PDX Bus Release" \
-            -configuration Release \
+            -scheme "PDX Bus Debug" \
+            -configuration Debug \
             -destination "generic/platform=iOS" \
             -derivedDataPath build \
-            -enableAddressSanitizer NO \
-            -enableUndefinedBehaviorSanitizer NO \
+            CLANG_INSTRUMENT_FOR_OPTIMIZATION_USE=NO \
+            CLANG_OPTIMIZATION_PROFILE_FILE="" \
+            CLANG_UNDEFINED_BEHAVIOR_SANITIZER=NO \
+            CLANG_ADDRESS_SANITIZER=NO \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             AD_HOC_CODE_SIGNING_ALLOWED=YES \
@@ -43,7 +44,7 @@ jobs:
       - name: Package unsigned IPA
         run: |
           mkdir -p Payload
-          APP_PATH=$(find build/Build/Products/Release-iphoneos -name "*.app" -maxdepth 1 | head -n 1)
+          APP_PATH=$(find build/Build/Products -name "*.app" -maxdepth 2 | grep -i "iphoneos" | head -n 1)
           echo "Packaging: $APP_PATH"
           cp -R "$APP_PATH" Payload/
           zip -r PDXBus.ipa Payload
