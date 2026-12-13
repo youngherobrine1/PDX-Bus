@@ -34,9 +34,7 @@ jobs:
             -derivedDataPath build \
             -enableAddressSanitizer NO \
             -enableUndefinedBehaviorSanitizer NO \
-            -enableCodeCoverage NO \
             CLANG_INSTRUMENT_FOR_OPTIMIZATION_USE=NO \
-            CLANG_PROFILE_DATA_FILE="" \
             OTHER_CFLAGS="" \
             OTHER_CPLUSPLUSFLAGS="" \
             CODE_SIGNING_ALLOWED=NO \
