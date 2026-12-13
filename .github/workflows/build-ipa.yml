@@ -31,7 +31,7 @@ jobs:
           done
           python3 -c '
           import glob, re
-          for ext in ("*.m", "*.mm"):
+          for ext in ("*.m", "*.mm", "*.swift"):
               for path in glob.glob(f"src/**/{ext}", recursive=True):
                   with open(path, "r", encoding="utf-8", errors="ignore") as f:
                       content = f.read()
@@ -41,14 +41,10 @@ jobs:
                       content
                   )
                   new_content = re.sub(
-                      r"\[INPreferences\s+siriAuthorizationStatus\]",
-                      r"INSiriAuthorizationStatusRestricted",
-                      new_content
-                  )
-                  new_content = re.sub(
-                      r"\[INPreferences\s+requestSiriAuthorization:[^\]]+\];",
-                      r"// Siri disabled for iDroid",
-                      new_content
+                      r"\[INPreferences\s+requestSiriAuthorization:.*?\];",
+                      r"/* Siri disabled for iDroid */",
+                      new_content,
+                      flags=re.DOTALL
                   )
                   if new_content != content:
                       print("Patched iDroid compatibility in:", path)
@@ -72,7 +68,7 @@ jobs:
             AD_HOC_CODE_SIGNING_ALLOWED=YES \
             build
 
-      - name: Strip extensions, ad-hoc sign, and package IPA
+      - name: Strip extensions, ad-hoc sign with Siri entitlement, and package IPA
         run: |
           mkdir -p Payload
           APP_PATH=$(find build/Build/Products -name "*.app" -maxdepth 2 | grep -i "iphoneos" | head -n 1)
@@ -80,7 +76,17 @@ jobs:
           cp -R "$APP_PATH" Payload/
           COPIED_APP=$(find Payload -name "*.app" -maxdepth 1 | head -n 1)
           rm -rf "$COPIED_APP/PlugIns" "$COPIED_APP/Watch"
-          codesign --force --deep --sign - "$COPIED_APP"
+          cat <<EOF > /tmp/idroid.entitlements
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>com.apple.developer.siri</key>
+              <true/>
+          </dict>
+          </plist>
+          EOF
+          codesign --force --deep --sign - --entitlements /tmp/idroid.entitlements "$COPIED_APP"
           zip -r PDXBus.ipa Payload
 
       - name: Upload PDXBus.ipa artifact
