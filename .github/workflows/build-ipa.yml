@@ -35,7 +35,7 @@ jobs:
             -configuration Debug \
             -destination "generic/platform=iOS" \
             -derivedDataPath build \
-            CLANG_INSTRUMENT_FOR_OPTIMIZATION_USE=NO \
+            CLANG_OPTIMIZATION_PROFILE_FILE="$PWD/src/OptimizationProfiles/PDX Bus.profdata" \
             CLANG_UNDEFINED_BEHAVIOR_SANITIZER=NO \
             CLANG_ADDRESS_SANITIZER=NO \
             CODE_SIGNING_ALLOWED=NO \
