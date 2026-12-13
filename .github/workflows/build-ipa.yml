@@ -12,7 +12,7 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Configure TriMetAppId.h, profdata, and strip App Groups
+      - name: Configure TriMetAppId.h, profdata, and patch App Group fallback
         env:
           TRIMET_APP_ID: ${{ secrets.TRIMET_APP_ID }}
         run: |
@@ -29,6 +29,22 @@ jobs:
           find src -name "*.entitlements" | while read f; do
             /usr/libexec/PlistBuddy -c "Delete :com.apple.security.application-groups" "$f" 2>/dev/null || true
           done
+          python3 -c '
+          import glob, re
+          for ext in ("*.m", "*.mm"):
+              for path in glob.glob(f"src/**/{ext}", recursive=True):
+                  with open(path, "r", encoding="utf-8", errors="ignore") as f:
+                      content = f.read()
+                  new_content = re.sub(
+                      r"\[([^\[\]]+)\s+containerURLForSecurityApplicationGroupIdentifier:([^\[\]]+)\]",
+                      r"([\1 containerURLForSecurityApplicationGroupIdentifier:\2] ?: [[\1 URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask] firstObject])",
+                      content
+                  )
+                  if new_content != content:
+                      print("Patched App Group fallback in:", path)
+                      with open(path, "w", encoding="utf-8") as f:
+                          f.write(new_content)
+          '
 
       - name: Build unsigned iOS app
         run: |
