@@ -12,22 +12,19 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Inspect Xcode project and configure AppID
+      - name: Configure AppID
         env:
           TRIMET_APP_ID: ${{ secrets.TRIMET_APP_ID }}
         run: |
-          PROJ="src/PDX Bus.xcodeproj"
-          xcodebuild -list -project "$PROJ"
           if [ -f src/PDXBusCore/src/TriMetTypes.h ] && ! grep -q "TRIMET_APP_ID" src/PDXBusCore/src/TriMetTypes.h; then
             printf '\n#ifndef TRIMET_APP_ID\n#define TRIMET_APP_ID @"%s"\n#endif\n' "$TRIMET_APP_ID" >> src/PDXBusCore/src/TriMetTypes.h
           fi
 
       - name: Build unsigned iOS app
         run: |
-          PROJ="src/PDX Bus.xcodeproj"
           xcodebuild \
-            -project "$PROJ" \
-            -scheme "PDX Bus" \
+            -project "src/PDX Bus.xcodeproj" \
+            -scheme "PDX Bus Release" \
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath build \
