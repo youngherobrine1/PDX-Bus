@@ -1,0 +1,55 @@
+﻿name: Build PDXBus IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Inspect Xcode schemes and configure AppID
+        env:
+          TRIMET_APP_ID: ${{ secrets.TRIMET_APP_ID }}
+        run: |
+          xcodebuild -list -project PDXBus.xcodeproj
+          find src -name "TriMetTypes.h" -o -name "TriMetAppId*.h" | while read f; do
+            echo "Found header: $f"
+          done
+          # Inject TRIMET_APP_ID into TriMetTypes.h if not already defined
+          if ! grep -q "TRIMET_APP_ID" src/PDXBusCore/src/TriMetTypes.h; then
+            printf '\n#ifndef TRIMET_APP_ID\n#define TRIMET_APP_ID @"%s"\n#endif\n' "$TRIMET_APP_ID" >> src/PDXBusCore/src/TriMetTypes.h
+          fi
+
+      - name: Build unsigned iOS app
+        run: |
+          SCHEME=$(xcodebuild -list -project PDXBus.xcodeproj | awk '/Schemes:/{flag=1;next} flag && NF{print $1; exit}')
+          echo "Building scheme: $SCHEME"
+          xcodebuild \
+            -project PDXBus.xcodeproj \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p Payload
+          APP_PATH=$(find build/Build/Products/Release-iphoneos -name "*.app" -maxdepth 1 | head -n 1)
+          echo "Packaging: $APP_PATH"
+          cp -R "$APP_PATH" Payload/
+          zip -r PDXBus.ipa Payload
+
+      - name: Upload PDXBus.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PDXBus-unsigned-ipa
+          path: PDXBus.ipa
