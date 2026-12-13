@@ -12,7 +12,7 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Configure TriMetAppId.h and clean PGO settings
+      - name: Configure TriMetAppId.h and dummy profdata
         env:
           TRIMET_APP_ID: ${{ secrets.TRIMET_APP_ID }}
         run: |
@@ -23,9 +23,9 @@ jobs:
           #define TRIMET_APP_ID ENCODED_APPID($CHARS)
           #endif
           EOF
-          find src -name "project.pbxproj" -o -name "*.xcconfig" | while read f; do
-            sed -i '' '/CLANG_OPTIMIZATION_PROFILE_FILE/d; /CLANG_INSTRUMENT_FOR_OPTIMIZATION_USE/d; s/-fprofile-instr-use[^" ]*//g; s/-fprofile-use[^" ]*//g' "$f"
-          done
+          mkdir -p src/OptimizationProfiles
+          touch /tmp/empty.proftext
+          xcrun llvm-profdata merge -o "src/OptimizationProfiles/PDX Bus.profdata" /tmp/empty.proftext
 
       - name: Build unsigned iOS app
         run: |
